@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stepping Stone Quest 🌿</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root {
+    --sky-top: #87CEEB;
+    --sky-bottom: #c8eaff;
+    --grass: #4CAF50;
+    --grass-dark: #388E3C;
+    --stone: #a0856c;
+    --stone-light: #c4a882;
+    --stone-dark: #7a6050;
+    --gold: #FFD700;
+    --diamond: #00BFFF;
+    --correct: #2ecc71;
+    --wrong: #e74c3c;
+    --ui-bg: rgba(255,255,255,0.92);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+    min-height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* ====== CLOUDS ====== */
+  .cloud {
+    position: absolute;
+    background: white;
+    border-radius: 50px;
+    opacity: 0.85;
+    animation: float-cloud linear infinite;
+  }
+  .cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+  }
+  .cloud-1 { width:120px; height:40px; top:8%; left:-140px; animation-duration:28s; }
+  .cloud-1::before { width:60px; height:60px; top:-30px; left:15px; }
+  .cloud-1::after  { width:40px; height:40px; top:-18px; left:55px; }
+  .cloud-2 { width:90px;  height:30px; top:18%; left:-110px; animation-duration:38s; animation-delay:-12s; opacity:0.7; }
+  .cloud-2::before { width:45px; height:45px; top:-22px; left:12px; }
+  .cloud-2::after  { width:30px; height:30px; top:-14px; left:42px; }
+  .cloud-3 { width:150px; height:50px; top:5%;  left:-180px; animation-duration:50s; animation-delay:-25s; }
+  .cloud-3::before { width:75px; height:75px; top:-38px; left:20px; }
+  .cloud-3::after  { width:50px; height:50px; top:-24px; left:72px; }
+  @keyframes float-cloud { from { left: -200px; } to { left: 110%; } }
+
+  /* ====== HILLS ====== */
+  .scene {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ====== HUD ====== */
+  #hud {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 18px;
+    z-index: 100;
+    align-items: center;
+  }
+  .hud-pill {
+    background: var(--ui-bg);
+    border-radius: 30px;
+    padding: 7px 18px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    color: #2d5a27;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #timer-pill { background: #fff3cd; color: #856404; }
+  #timer-pill.danger { background: #f8d7da; color: #842029; animation: pulse-danger 0.5s infinite; }
+  @keyframes pulse-danger { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+
+  /* ====== GAME AREA ====== */
+  #game-area {
+    width: 100%;
+    max-width: 860px;
+    padding: 0 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* Question box */
+  #question-box {
+    background: var(--ui-bg);
+    border-radius: 20px;
+    padding: 22px 28px 16px;
+    text-align: center;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.13);
+    width: 100%;
+    max-width: 680px;
+    margin-bottom: 18px;
+    border: 3px solid #c8eaff;
+  }
+  #question-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #4CAF50;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  #question-text {
+    font-size: 1.22rem;
+    font-weight: 700;
+    color: #1a3a1a;
+    line-height: 1.45;
+  }
+
+  /* Path + Stones */
+  #path-area {
+    position: relative;
+    width: 100%;
+    max-width: 760px;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Perspective path lines */
+  #path-bg {
+    position: absolute;
+    top: 50%;
+    left: 0; right: 0;
+    height: 60px;
+    margin-top: -30px;
+    background: linear-gradient(90deg, rgba(180,220,180,0.18) 0%, rgba(180,220,180,0.45) 50%, rgba(180,220,180,0.18) 100%);
+    border-top: 2px dashed rgba(100,160,80,0.3);
+    border-bottom: 2px dashed rgba(100,160,80,0.3);
+    border-radius: 40px;
+  }
+
+  /* Stones row */
+  #stones-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    position: relative;
+    z-index: 5;
+  }
+
+  .stone-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.18s, filter 0.18s;
+    animation: float-stone 2.8s ease-in-out infinite;
+    border: none;
+    background: none;
+    outline: none;
+  }
+  .stone-btn:nth-child(2) { animation-delay: -0.7s; }
+  .stone-btn:nth-child(3) { animation-delay: -1.4s; }
+  .stone-btn:nth-child(4) { animation-delay: -2.1s; }
+
+  @keyframes float-stone {
+    0%,100% { transform: translateY(0px); }
+    50%      { transform: translateY(-10px); }
+  }
+
+  .stone-btn:hover { filter: brightness(1.12); }
+  .stone-btn:hover .stone-top { transform: scale(1.06); }
+
+  .stone-top {
+    width: 130px;
+    height: 68px;
+    border-radius: 50% / 38%;
+    background: radial-gradient(ellipse at 38% 30%, var(--stone-light) 0%, var(--stone) 60%, var(--stone-dark) 100%);
+    box-shadow: 0 8px 0 #6b4e3b, 0 12px 18px rgba(0,0,0,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    text-align: center;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    line-height: 1.2;
+    transition: transform 0.18s;
+    position: relative;
+    word-break: break-word;
+  }
+  .stone-label {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #4CAF50;
+    color: white;
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.85rem;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .stone-shadow {
+    width: 90px; height: 14px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.18);
+    margin-top: 4px;
+    filter: blur(3px);
+  }
+
+  /* Stone feedback */
+  .stone-btn.correct .stone-top {
+    background: radial-gradient(ellipse, #6ee87b 0%, #2ecc71 70%, #1a9e57 100%) !important;
+    box-shadow: 0 8px 0 #15803d, 0 0 24px #2ecc71aa !important;
+    animation: none !important;
+    transform: translateY(-18px) scale(1.08) !important;
+  }
+  .stone-btn.wrong .stone-top {
+    background: radial-gradient(ellipse, #f88 0%, #e74c3c 70%, #b91c1c 100%) !important;
+    box-shadow: 0 8px 0 #991b1b, 0 0 24px #e74c3caa !important;
+  }
+  .stone-btn.wrong { animation: shake 0.5s ease !important; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-10px)}
+    40%{transform:translateX(10px)}
+    60%{transform:translateX(-8px)}
+    80%{transform:translateX(8px)}
+  }
+
+  /* Character */
+  #character {
+    font-size: 2.6rem;
+    position: relative;
+    z-index: 10;
+    animation: bob 1.2s ease-in-out infinite;
+    display: none;
+  }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+  /* Progress dots */
+  #progress-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .prog-dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.6);
+    border: 2px solid rgba(100,160,80,0.5);
+    transition: background 0.3s;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+  }
+  .prog-dot.done { background: #2ecc71; border-color: #1a9e57; }
+  .prog-dot.done::after { content: '✓'; color: white; font-weight: 900; }
+  .prog-dot.current { background: #FFD700; border-color: #b8860b; animation: pulse-dot 1s infinite; }
+  @keyframes pulse-dot { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+
+  /* ====== SCREENS ====== */
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    background: linear-gradient(180deg, #87CEEB 0%, #c8eaff 100%);
+    padding: 20px;
+    text-align: center;
+  }
+  .screen.hidden { display: none; }
+
+  .screen-card {
+    background: rgba(255,255,255,0.95);
+    border-radius: 28px;
+    padding: 36px 44px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    max-width: 560px;
+    width: 100%;
+  }
+  .screen-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.4rem;
+    color: #2d5a27;
+    margin-bottom: 8px;
+  }
+  .screen-sub {
+    font-size: 1rem;
+    color: #555;
+    margin-bottom: 22px;
+    line-height: 1.5;
+  }
+
+  .btn {
+    display: inline-block;
+    padding: 13px 32px;
+    border-radius: 50px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.15rem;
+    cursor: pointer;
+    border: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 7px 18px rgba(0,0,0,0.22); }
+  .btn:active { transform: translateY(1px); }
+  .btn-green  { background: #4CAF50; color: white; }
+  .btn-blue   { background: #2196F3; color: white; }
+  .btn-orange { background: #FF9800; color: white; }
+  .btn-red    { background: #f44336; color: white; }
+  .btn-gold   { background: #FFD700; color: #333; }
+  .btn-purple { background: #9c27b0; color: white; }
+
+  /* Level select */
+  #level-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .level-btn {
+    width: 70px; height: 70px;
+    border-radius: 16px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+  }
+  .level-btn:hover { transform: scale(1.1); }
+  .level-btn .lv-icon { font-size: 1.4rem; }
+  .level-btn .lv-num  { font-size: 0.75rem; }
+  .level-easy  { background: #e8f5e9; border-color: #4CAF50; color: #2d5a27; }
+  .level-timed { background: #fff3e0; border-color: #FF9800; color: #7a4500; }
+
+  /* Diamond animation */
+  #diamond-anim {
+    font-size: 5rem;
+    animation: diamond-spin 0.8s ease-out, diamond-bounce 0.6s ease-out 0.5s;
+    display: inline-block;
+    filter: drop-shadow(0 0 18px #00BFFF);
+  }
+  @keyframes diamond-spin   { from{transform:rotateY(0)} to{transform:rotateY(720deg)} }
+  @keyframes diamond-bounce { 0%{transform:scale(1)} 50%{transform:scale(1.4)} 100%{transform:scale(1)} }
+
+  .sparkle { font-size: 2rem; display: inline-block; }
+  .sparkle-row { display: flex; gap: 10px; justify-content: center; margin: 10px 0; }
+
+  /* Fall animation overlay */
+  #fall-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.0);
+    z-index: 150;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  #fall-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.5rem;
+    color: white;
+    text-shadow: 0 3px 12px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  #fall-overlay.active { background: rgba(220,50,50,0.35); }
+  #fall-overlay.active #fall-text { opacity: 1; transform: scale(1); }
+
+  /* ====== EDITOR PANEL ====== */
+  #editor-screen {
+    position: fixed;
+    inset: 0;
+    background: #f0f7f0;
+    z-index: 300;
+    overflow-y: auto;
+    padding: 24px;
+    display: none;
+  }
+  #editor-screen.open { display: block; }
+  #editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 900px;
+    margin: 0 auto 20px;
+  }
+  #editor-header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.8rem;
+    color: #2d5a27;
+  }
+  .editor-section {
+    max-width: 900px;
+    margin: 0 auto 24px;
+    background: white;
+    border-radius: 18px;
+    padding: 22px 26px;
+    box-shadow: 0 3px 14px rgba(0,0,0,0.09);
+  }
+  .editor-section h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.25rem;
+    color: #388E3C;
+    margin-bottom: 16px;
+  }
+  .level-tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+  }
+  .level-tab {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 2px solid #4CAF50;
+    background: white;
+    color: #2d5a27;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    transition: background 0.15s;
+  }
+  .level-tab.active { background: #4CAF50; color: white; }
+
+  .q-card {
+    background: #f8fff8;
+    border: 1.5px solid #c8e6c9;
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .q-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .q-card-header span {
+    font-family: 'Fredoka One', cursive;
+    color: #4CAF50;
+    font-size: 1rem;
+  }
+  .q-label { font-size: 0.8rem; font-weight: 800; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .q-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #c8e6c9;
+    border-radius: 9px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    color: #222;
+    margin-bottom: 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .q-input:focus { border-color: #4CAF50; }
+  .answers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .answer-row { display: flex; flex-direction: column; gap: 4px; }
+  .correct-radio { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #388E3C; font-weight: 700; margin-top: 2px; cursor: pointer; }
+  .correct-radio input { accent-color: #4CAF50; cursor: pointer; }
+
+  .add-q-btn {
+    width: 100%;
+    padding: 12px;
+    border: 2px dashed #4CAF50;
+    border-radius: 12px;
+    background: none;
+    color: #4CAF50;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .add-q-btn:hover { background: #e8f5e9; }
+  .del-btn {
+    background: #fee2e2;
+    color: #dc2626;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background 0.15s;
+  }
+  .del-btn:hover { background: #fca5a5; }
+  .save-bar {
+    max-width: 900px;
+    margin: 0 auto 30px;
+    display: flex;
+    gap: 14px;
+    justify-content: flex-end;
+  }
+
+  /* Feedback toast */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #2d5a27;
+    color: white;
+    padding: 12px 28px;
+    border-radius: 30px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    z-index: 999;
+    transition: transform 0.35s;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Result table in end screen */
+  .result-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #e8f5e9; font-size: 0.95rem; }
+  .result-row:last-child { border: none; }
+  .result-label { color: #666; }
+  .result-val { font-weight: 800; color: #2d5a27; }
+
+  /* Hill decorations */
+  .hill-left, .hill-right {
+    position: fixed;
+    bottom: 0;
+    width: 240px;
+    height: 160px;
+    z-index: 0;
+  }
+  .hill-left  { left: -40px; }
+  .hill-right { right: -40px; }
+</style>
+</head>
+<body>
+
+<!-- Decorative clouds -->
+<div class="cloud cloud-1"></div>
+<div class="cloud cloud-2"></div>
+<div class="cloud cloud-3"></div>
+
+<!-- Hill SVGs -->
+<svg class="hill-left" viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="100" cy="160" rx="180" ry="100" fill="#4CAF50"/>
+  <ellipse cx="100" cy="140" rx="180" ry="80" fill="#66BB6A"/>
+  <text x="60" y="90" font-size="28">🌳</text>
+  <text x="110" y="80" font-size="22">🌸</text>
+</svg>
+<svg class="hill-right" viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="140" cy="160" rx="180" ry="100" fill="#4CAF50"/>
+  <ellipse cx="140" cy="140" rx="180" ry="80" fill="#66BB6A"/>
+  <text x="90" y="90" font-size="28">🌳</text>
+  <text x="50" y="80" font-size="22">🌺</text>
+</svg>
+
+<!-- Fall overlay -->
+<div id="fall-overlay"><div id="fall-text">😱 Oh no! Wrong stone!</div></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ====== SCREEN: START ====== -->
+<div id="start-screen" class="screen">
+  <div class="screen-card">
+    <div style="font-size:3.5rem;margin-bottom:8px;">🏔️🌿💎</div>
+    <div class="screen-title">Stepping Stone Quest</div>
+    <div class="screen-sub">Jump across floating stones by choosing the correct answer.<br>10 questions per level • 10 points each • Win a 💎 Diamond!</div>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+      <button class="btn btn-green" onclick="showLevelSelect()">🎮 Play Game</button>
+      <button class="btn btn-purple" onclick="openEditor()">✏️ Edit Questions</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SCREEN: LEVEL SELECT ====== -->
+<div id="level-screen" class="screen hidden">
+  <div class="screen-card">
+    <div class="screen-title">🗺️ Choose a Level</div>
+    <div class="screen-sub" style="margin-bottom:6px;">Levels 1–5: No time limit &nbsp;|&nbsp; Levels 6–10: ⏱️ 5 seconds each</div>
+    <div id="level-grid"></div>
+    <button class="btn btn-orange" onclick="showScreen('start-screen')">← Back</button>
+  </div>
+</div>
+
+<!-- ====== SCREEN: GAME ====== -->
+<div id="game-screen" class="screen hidden">
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-pill">🌿 Level <span id="hud-level">1</span></div>
+    <div class="hud-pill">⭐ <span id="hud-score">0</span></div>
+    <div class="hud-pill" id="timer-pill" style="display:none;">⏱️ <span id="hud-timer">5</span>s</div>
+  </div>
+
+  <div id="game-area">
+    <div id="question-box">
+      <div id="question-label">Question 1 of 10</div>
+      <div id="question-text">Loading...</div>
+    </div>
+
+    <div id="path-area">
+      <div id="path-bg"></div>
+      <div id="stones-row"></div>
+    </div>
+
+    <div id="progress-row"></div>
+  </div>
+</div>
+
+<!-- ====== SCREEN: LEVEL COMPLETE ====== -->
+<div id="win-screen" class="screen hidden">
+  <div class="screen-card">
+    <div id="diamond-anim">💎</div>
+    <div class="sparkle-row"><span class="sparkle">✨</span><span class="sparkle">🌟</span><span class="sparkle">✨</span></div>
+    <div class="screen-title">Level Complete!</div>
+    <div id="win-details" style="margin:14px 0;"></div>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-green" id="next-level-btn" onclick="nextLevel()">Next Level →</button>
+      <button class="btn btn-blue"  onclick="showLevelSelect()">Level Select</button>
+      <button class="btn btn-orange" onclick="showScreen('start-screen')">🏠 Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SCREEN: GAME OVER ====== -->
+<div id="over-screen" class="screen hidden">
+  <div class="screen-card">
+    <div style="font-size:3.5rem;margin-bottom:10px;">💫</div>
+    <div class="screen-title">All 10 Levels Done!</div>
+    <div class="screen-sub">You've completed every level. Amazing explorer! 🌿</div>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-green" onclick="showLevelSelect()">Play Again</button>
+      <button class="btn btn-orange" onclick="showScreen('start-screen')">🏠 Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== EDITOR PANEL ====== -->
+<div id="editor-screen">
+  <div id="editor-header">
+    <h1>✏️ Question Editor</h1>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-gold" onclick="exportQuestions()">📤 Export JSON</button>
+      <button class="btn btn-blue" onclick="importQuestions()">📥 Import JSON</button>
+      <button class="btn btn-red"  onclick="closeEditor()">✕ Close</button>
+    </div>
+  </div>
+
+  <div class="editor-section">
+    <h2>Select Level to Edit</h2>
+    <div class="level-tabs" id="editor-level-tabs"></div>
+  </div>
+
+  <div class="editor-section" id="editor-q-section">
+    <h2>Questions for Level <span id="editor-level-label">1</span></h2>
+    <div id="editor-q-list"></div>
+    <button class="add-q-btn" onclick="addQuestion()">+ Add Question</button>
+  </div>
+
+  <div class="save-bar">
+    <button class="btn btn-green" onclick="saveAndClose()">💾 Save & Close</button>
+  </div>
+
+  <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+</div>
+
+<script>
+// =====================================================
+// 📚 QUESTION DATABASE
+// =====================================================
+// HOW TO EDIT: Each level has an array of 10 questions.
+// Each question has: question, answers (array of 4), correct (0-3, which answer index is correct)
+// =====================================================
+
+let QUESTIONS = {
+  1: [
+    { question: "What is 5 + 3?", answers: ["6","7","8","9"], correct: 2 },
+    { question: "Which planet is closest to the Sun?", answers: ["Earth","Venus","Mercury","Mars"], correct: 2 },
+    { question: "What color do you get mixing red and blue?", answers: ["Green","Purple","Orange","Brown"], correct: 1 },
+    { question: "How many sides does a triangle have?", answers: ["2","3","4","5"], correct: 1 },
+    { question: "What is the capital of France?", answers: ["London","Berlin","Paris","Rome"], correct: 2 },
+    { question: "Which animal says 'moo'?", answers: ["Dog","Cow","Sheep","Horse"], correct: 1 },
+    { question: "How many days in a week?", answers: ["5","6","7","8"], correct: 2 },
+    { question: "What is 10 - 4?", answers: ["5","6","7","8"], correct: 1 },
+    { question: "Which is the largest ocean?", answers: ["Atlantic","Indian","Arctic","Pacific"], correct: 3 },
+    { question: "How many legs does a spider have?", answers: ["4","6","8","10"], correct: 2 }
+  ],
+  2: [
+    { question: "What is 7 × 8?", answers: ["54","56","58","60"], correct: 1 },
+    { question: "Which gas do plants absorb from air?", answers: ["Oxygen","Nitrogen","Carbon Dioxide","Hydrogen"], correct: 2 },
+    { question: "What is the square root of 49?", answers: ["5","6","7","8"], correct: 2 },
+    { question: "Where do penguins live?", answers: ["Arctic","Amazon","Antarctica","Africa"], correct: 2 },
+    { question: "What is H2O?", answers: ["Salt","Water","Sugar","Air"], correct: 1 },
+    { question: "How many months in a year?", answers: ["10","11","12","13"], correct: 2 },
+    { question: "What is the largest land animal?", answers: ["Hippo","Giraffe","Elephant","Rhino"], correct: 2 },
+    { question: "Which shape has no corners?", answers: ["Square","Triangle","Rectangle","Circle"], correct: 3 },
+    { question: "What is 15 ÷ 3?", answers: ["3","4","5","6"], correct: 2 },
+    { question: "Which organ pumps blood?", answers: ["Lungs","Liver","Heart","Brain"], correct: 2 }
+  ],
+  3: [
+    { question: "What is 12 × 12?", answers: ["132","140","144","148"], correct: 2 },
+    { question: "Which country is known as the Land of the Rising Sun?", answers: ["China","Japan","Korea","India"], correct: 1 },
+    { question: "What is the chemical symbol for Gold?", answers: ["Go","Gd","Gl","Au"], correct: 3 },
+    { question: "How many continents are there?", answers: ["5","6","7","8"], correct: 2 },
+    { question: "What is the process plants use to make food?", answers: ["Respiration","Digestion","Photosynthesis","Osmosis"], correct: 2 },
+    { question: "What is 25% of 200?", answers: ["25","50","75","100"], correct: 1 },
+    { question: "Which is the smallest planet in our solar system?", answers: ["Mars","Mercury","Pluto","Venus"], correct: 1 },
+    { question: "What type of energy does the Sun produce?", answers: ["Nuclear","Chemical","Wind","Electrical"], correct: 0 },
+    { question: "How many bones are in the adult human body?", answers: ["186","206","226","246"], correct: 1 },
+    { question: "Which is the longest river in the world?", answers: ["Amazon","Mississippi","Nile","Yangtze"], correct: 2 }
+  ],
+  4: [
+    { question: "What is 2 to the power of 8?", answers: ["128","192","256","512"], correct: 2 },
+    { question: "What is the powerhouse of the cell?", answers: ["Nucleus","Ribosome","Mitochondria","Vacuole"], correct: 2 },
+    { question: "Which element has the symbol Fe?", answers: ["Fluorine","Francium","Iron","Fermium"], correct: 2 },
+    { question: "What force keeps planets in orbit?", answers: ["Friction","Magnetism","Gravity","Electricity"], correct: 2 },
+    { question: "What is the area of a square with side 9?", answers: ["18","36","72","81"], correct: 3 },
+    { question: "Which layer of Earth is liquid?", answers: ["Crust","Mantle","Outer Core","Inner Core"], correct: 2 },
+    { question: "What type of rock is formed from cooled lava?", answers: ["Sedimentary","Metamorphic","Igneous","Limestone"], correct: 2 },
+    { question: "How many chambers does a human heart have?", answers: ["2","3","4","5"], correct: 2 },
+    { question: "What is the speed of light (approx)?", answers: ["300 km/s","3000 km/s","300,000 km/s","3,000,000 km/s"], correct: 2 },
+    { question: "Which vitamin does the Sun provide?", answers: ["Vitamin A","Vitamin B","Vitamin C","Vitamin D"], correct: 3 }
+  ],
+  5: [
+    { question: "What is a prime number?", answers: ["Divisible by 2","Greater than 10","Only divisible by 1 and itself","Always odd"], correct: 2 },
+    { question: "What is DNA short for?", answers: ["Di-Nitrogen Acid","Deoxyribonucleic Acid","Double Nucleic Acid","Dynamic Neuro Acid"], correct: 1 },
+    { question: "Who developed the theory of relativity?", answers: ["Newton","Darwin","Einstein","Galileo"], correct: 2 },
+    { question: "What is 0.75 as a fraction?", answers: ["1/2","2/3","3/4","4/5"], correct: 2 },
+    { question: "What is the hardest natural substance?", answers: ["Gold","Iron","Diamond","Quartz"], correct: 2 },
+    { question: "Which planet has the most moons?", answers: ["Jupiter","Saturn","Uranus","Neptune"], correct: 1 },
+    { question: "What does pH measure?", answers: ["Heat","Pressure","Acidity / Alkalinity","Density"], correct: 2 },
+    { question: "How many zeros in one million?", answers: ["4","5","6","7"], correct: 2 },
+    { question: "What is the closest star to Earth?", answers: ["Sirius","Proxima Centauri","Betelgeuse","The Sun"], correct: 3 },
+    { question: "What gas makes up most of Earth's atmosphere?", answers: ["Oxygen","Carbon Dioxide","Nitrogen","Argon"], correct: 2 }
+  ],
+  6: [
+    { question: "What is 9²?", answers: ["72","81","90","99"], correct: 1 },
+    { question: "Where is the Eiffel Tower?", answers: ["Rome","London","Paris","Madrid"], correct: 2 },
+    { question: "Which ocean is the smallest?", answers: ["Indian","Southern","Arctic","Atlantic"], correct: 2 },
+    { question: "What is the main language of Brazil?", answers: ["Spanish","English","French","Portuguese"], correct: 3 },
+    { question: "How many sides does a hexagon have?", answers: ["5","6","7","8"], correct: 1 },
+    { question: "What is 144 ÷ 12?", answers: ["10","11","12","13"], correct: 2 },
+    { question: "Which blood type is the universal donor?", answers: ["A","B","AB","O"], correct: 3 },
+    { question: "What is the largest organ of the body?", answers: ["Liver","Lungs","Heart","Skin"], correct: 3 },
+    { question: "How many degrees in a right angle?", answers: ["45","60","90","120"], correct: 2 },
+    { question: "What is the chemical formula for table salt?", answers: ["NaCl","KCl","CaCl","MgCl"], correct: 0 }
+  ],
+  7: [
+    { question: "What is 3³?", answers: ["9","18","27","36"], correct: 2 },
+    { question: "Who painted the Mona Lisa?", answers: ["Michelangelo","Raphael","Da Vinci","Picasso"], correct: 2 },
+    { question: "What is the SI unit of force?", answers: ["Watt","Joule","Newton","Pascal"], correct: 2 },
+    { question: "How many elements are in the periodic table?", answers: ["108","112","118","122"], correct: 2 },
+    { question: "What is the rarest blood type?", answers: ["AB+","AB-","O-","B-"], correct: 1 },
+    { question: "Which planet has the Great Red Spot?", answers: ["Mars","Saturn","Jupiter","Uranus"], correct: 2 },
+    { question: "What is 15% of 80?", answers: ["10","12","14","16"], correct: 1 },
+    { question: "What type of wave is sound?", answers: ["Transverse","Longitudinal","Electromagnetic","Mechanical"], correct: 1 },
+    { question: "What is the atomic number of Carbon?", answers: ["4","6","8","12"], correct: 1 },
+    { question: "Which country invented paper?", answers: ["Egypt","Rome","China","India"], correct: 2 }
+  ],
+  8: [
+    { question: "What is the value of Pi (approx)?", answers: ["2.14","3.14","3.41","4.14"], correct: 1 },
+    { question: "What is the smallest unit of matter?", answers: ["Cell","Molecule","Atom","Quark"], correct: 3 },
+    { question: "What is Newton's 2nd Law?", answers: ["F=ma","E=mc²","PV=nRT","V=IR"], correct: 0 },
+    { question: "Which vitamin deficiency causes scurvy?", answers: ["Vitamin A","Vitamin B12","Vitamin C","Vitamin D"], correct: 2 },
+    { question: "What is 7! (7 factorial)?", answers: ["720","2520","5040","40320"], correct: 2 },
+    { question: "Which country has the most natural lakes?", answers: ["Russia","Brazil","USA","Canada"], correct: 3 },
+    { question: "What is the name of the force that resists motion?", answers: ["Gravity","Tension","Friction","Inertia"], correct: 2 },
+    { question: "How long does light from the Sun take to reach Earth?", answers: ["8 seconds","8 minutes","8 hours","8 days"], correct: 1 },
+    { question: "What is the product of any number and zero?", answers: ["The number","1","Zero","Undefined"], correct: 2 },
+    { question: "Which part of a plant makes seeds?", answers: ["Leaves","Roots","Flower","Stem"], correct: 2 }
+  ],
+  9: [
+    { question: "What is the Pythagorean theorem?", answers: ["a+b=c","a²+b²=c²","a²-b²=c","2a+b=c²"], correct: 1 },
+    { question: "What does 'ecology' study?", answers: ["Planets","Rocks","Organisms & Environment","Human cultures"], correct: 2 },
+    { question: "What is Avogadro's number (approx)?", answers: ["6.02×10²¹","6.02×10²³","6.02×10²⁵","6.02×10²⁷"], correct: 1 },
+    { question: "Which metal is liquid at room temperature?", answers: ["Lead","Iron","Mercury","Copper"], correct: 2 },
+    { question: "How many pairs of chromosomes do humans have?", answers: ["20","21","23","25"], correct: 2 },
+    { question: "What is the boiling point of water at sea level?", answers: ["90°C","95°C","100°C","105°C"], correct: 2 },
+    { question: "What is 1000 in Roman numerals?", answers: ["C","D","M","X"], correct: 2 },
+    { question: "Which wave type does NOT need a medium?", answers: ["Sound","Water","Seismic","Electromagnetic"], correct: 3 },
+    { question: "What is the derivative of x²?", answers: ["x","2x","x²","2x²"], correct: 1 },
+    { question: "In which organ is insulin produced?", answers: ["Liver","Kidney","Pancreas","Stomach"], correct: 2 }
+  ],
+  10: [
+    { question: "What is the name of the process where cells divide?", answers: ["Osmosis","Mitosis","Diffusion","Respiration"], correct: 1 },
+    { question: "What is the chemical formula for glucose?", answers: ["C6H12O6","C12H22O11","H2O","CO2"], correct: 0 },
+    { question: "Which law states: for every action there is an equal and opposite reaction?", answers: ["1st Law of Motion","2nd Law of Motion","3rd Law of Motion","Law of Gravitation"], correct: 2 },
+    { question: "What is the most abundant element in the universe?", answers: ["Oxygen","Carbon","Hydrogen","Helium"], correct: 2 },
+    { question: "What is log₁₀(1000)?", answers: ["2","3","4","10"], correct: 1 },
+    { question: "Which part of the brain controls balance?", answers: ["Cerebrum","Cerebellum","Medulla","Thalamus"], correct: 1 },
+    { question: "What is the escape velocity of Earth (approx)?", answers: ["7.9 km/s","11.2 km/s","16.8 km/s","22.4 km/s"], correct: 1 },
+    { question: "Which type of bond shares electrons?", answers: ["Ionic","Covalent","Metallic","Hydrogen"], correct: 1 },
+    { question: "What does RNA stand for?", answers: ["Ribose Nucleic Acid","Ribonucleic Acid","Recombinant Nucleic Acid","Random Nucleic Acid"], correct: 1 },
+    { question: "What is the area of a circle with radius 7? (use π≈3.14)", answers: ["43.96","153.86","219.8","87.92"], correct: 1 }
+  ]
+};
+
+// =====================================================
+// GAME STATE
+// =====================================================
+let currentLevel = 1;
+let currentQuestion = 0;
+let score = 0;
+let questionScore = 0;
+let timerInterval = null;
+let timeLeft = 5;
+let answered = false;
+let editorLevel = 1;
+
+// =====================================================
+// SCREEN MANAGEMENT
+// =====================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function showLevelSelect() {
+  buildLevelGrid();
+  showScreen('level-screen');
+}
+
+function buildLevelGrid() {
+  const grid = document.getElementById('level-grid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= 10; i++) {
+    const btn = document.createElement('button');
+    btn.className = `level-btn ${i <= 5 ? 'level-easy' : 'level-timed'}`;
+    btn.innerHTML = `<span class="lv-icon">${i <= 5 ? '🌿' : '⏱️'}</span><span class="lv-num">Level ${i}</span>`;
+    btn.onclick = () => startLevel(i);
+    grid.appendChild(btn);
+  }
+}
+
+// =====================================================
+// GAME LOGIC
+// =====================================================
+function startLevel(level) {
+  currentLevel = level;
+  currentQuestion = 0;
+  score = 0;
+  questionScore = 0;
+  showScreen('game-screen');
+  document.getElementById('hud-level').textContent = level;
+  document.getElementById('hud-score').textContent = 0;
+  const timerPill = document.getElementById('timer-pill');
+  timerPill.style.display = level >= 6 ? 'flex' : 'none';
+  buildProgressDots();
+  loadQuestion();
+}
+
+function buildProgressDots() {
+  const row = document.getElementById('progress-row');
+  row.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'prog-dot' + (i === 0 ? ' current' : '');
+    dot.id = `dot-${i}`;
+    row.appendChild(dot);
+  }
+}
+
+function updateProgressDot(qIndex, correct) {
+  const prev = document.getElementById(`dot-${qIndex}`);
+  if (prev) { prev.classList.remove('current'); if (correct) prev.classList.add('done'); }
+  if (qIndex + 1 < 10) {
+    const next = document.getElementById(`dot-${qIndex + 1}`);
+    if (next) next.classList.add('current');
+  }
+}
+
+function loadQuestion() {
+  if (currentQuestion >= 10) { showWinScreen(); return; }
+  answered = false;
+  const qs = QUESTIONS[currentLevel];
+  const q = qs[currentQuestion % qs.length];
+  document.getElementById('question-label').textContent = `Question ${currentQuestion + 1} of 10`;
+  document.getElementById('question-text').textContent = q.question;
+  buildStones(q);
+  if (currentLevel >= 6) startTimer();
+}
+
+function buildStones(q) {
+  const row = document.getElementById('stones-row');
+  row.innerHTML = '';
+  const labels = ['A','B','C','D'];
+  q.answers.forEach((ans, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'stone-btn';
+    btn.innerHTML = `
+      <div class="stone-top">
+        <div class="stone-label">${labels[i]}</div>
+        ${ans}
+      </div>
+      <div class="stone-shadow"></div>
+    `;
+    btn.onclick = () => chooseAnswer(i, q.correct, btn);
+    row.appendChild(btn);
+  });
+}
+
+function chooseAnswer(chosen, correct, btn) {
+  if (answered) return;
+  answered = true;
+  clearTimer();
+  const stones = document.querySelectorAll('.stone-btn');
+  if (chosen === correct) {
+    stones[correct].classList.add('correct');
+    questionScore += 10;
+    score += 10;
+    document.getElementById('hud-score').textContent = score;
+    updateProgressDot(currentQuestion, true);
+    currentQuestion++;
+    setTimeout(() => {
+      stones.forEach(s => s.classList.remove('correct'));
+      loadQuestion();
+    }, 900);
+  } else {
+    stones[chosen].classList.add('wrong');
+    showFall();
+    setTimeout(() => {
+      stones.forEach(s => s.classList.remove('wrong'));
+      hideFall();
+      // Reset to beginning of this question (don't advance)
+      loadQuestion();
+    }, 1000);
+  }
+}
+
+function startTimer() {
+  timeLeft = 5;
+  document.getElementById('hud-timer').textContent = timeLeft;
+  const pill = document.getElementById('timer-pill');
+  pill.classList.remove('danger');
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById('hud-timer').textContent = timeLeft;
+    if (timeLeft <= 2) pill.classList.add('danger');
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      pill.classList.remove('danger');
+      if (!answered) {
+        answered = true;
+        showFall();
+        setTimeout(() => { hideFall(); loadQuestion(); }, 1000);
+      }
+    }
+  }, 1000);
+}
+
+function clearTimer() {
+  clearInterval(timerInterval);
+  document.getElementById('timer-pill').classList.remove('danger');
+}
+
+function showFall() {
+  const o = document.getElementById('fall-overlay');
+  o.classList.add('active');
+}
+function hideFall() {
+  document.getElementById('fall-overlay').classList.remove('active');
+}
+
+// =====================================================
+// WIN SCREEN
+// =====================================================
+function showWinScreen() {
+  clearTimer();
+  const bonusMsg = score === 100 ? '🏆 Perfect Score! +0 Bonus (already 100%)' : '';
+  const details = document.getElementById('win-details');
+  details.innerHTML = `
+    <div class="result-row"><span class="result-label">Questions Correct</span><span class="result-val">${score / 10} / 10</span></div>
+    <div class="result-row"><span class="result-label">Level Score</span><span class="result-val">${score} pts</span></div>
+    <div class="result-row"><span class="result-label">💎 Diamond Reward</span><span class="result-val">${score === 100 ? 'EARNED! 💎' : 'Try again for 100!'}</span></div>
+  `;
+  const nextBtn = document.getElementById('next-level-btn');
+  if (currentLevel >= 10) {
+    nextBtn.style.display = 'none';
+  } else {
+    nextBtn.style.display = 'inline-block';
+    nextBtn.textContent = `Next Level (${currentLevel + 1}) →`;
+  }
+  showScreen('win-screen');
+  // Re-trigger diamond animation
+  const d = document.getElementById('diamond-anim');
+  d.style.animation = 'none';
+  d.offsetHeight; // reflow
+  d.style.animation = 'diamond-spin 0.8s ease-out, diamond-bounce 0.6s ease-out 0.5s';
+}
+
+function nextLevel() {
+  if (currentLevel < 10) startLevel(currentLevel + 1);
+  else showScreen('over-screen');
+}
+
+// =====================================================
+// EDITOR PANEL
+// =====================================================
+function openEditor() {
+  editorLevel = 1;
+  buildEditorTabs();
+  renderEditorQuestions();
+  document.getElementById('editor-screen').classList.add('open');
+}
+
+function closeEditor() {
+  document.getElementById('editor-screen').classList.remove('open');
+}
+
+function saveAndClose() {
+  collectEditorData();
+  showToast('✅ Questions saved!');
+  closeEditor();
+}
+
+function buildEditorTabs() {
+  const tabs = document.getElementById('editor-level-tabs');
+  tabs.innerHTML = '';
+  for (let i = 1; i <= 10; i++) {
+    const t = document.createElement('button');
+    t.className = 'level-tab' + (i === editorLevel ? ' active' : '');
+    t.textContent = `Level ${i}`;
+    t.onclick = () => { collectEditorData(); editorLevel = i; buildEditorTabs(); renderEditorQuestions(); };
+    tabs.appendChild(t);
+  }
+}
+
+function renderEditorQuestions() {
+  document.getElementById('editor-level-label').textContent = editorLevel;
+  const list = document.getElementById('editor-q-list');
+  list.innerHTML = '';
+  const qs = QUESTIONS[editorLevel] || [];
+  qs.forEach((q, qi) => {
+    list.appendChild(makeQCard(q, qi));
+  });
+}
+
+function makeQCard(q, qi) {
+  const card = document.createElement('div');
+  card.className = 'q-card';
+  card.dataset.qi = qi;
+  const labels = ['A','B','C','D'];
+  card.innerHTML = `
+    <div class="q-card-header">
+      <span>Q${qi + 1}</span>
+      <button class="del-btn" onclick="deleteQuestion(${qi})">Delete</button>
+    </div>
+    <div class="q-label">Question</div>
+    <input class="q-input q-question" type="text" value="${escHtml(q.question)}" placeholder="Enter question...">
+    <div class="q-label">Answer Choices (select correct one)</div>
+    <div class="answers-grid">
+      ${q.answers.map((ans, ai) => `
+        <div class="answer-row">
+          <div class="q-label">${labels[ai]}</div>
+          <input class="q-input q-answer" type="text" value="${escHtml(ans)}" placeholder="Answer ${labels[ai]}...">
+          <label class="correct-radio">
+            <input type="radio" name="correct-${qi}" value="${ai}" ${q.correct === ai ? 'checked' : ''}> Correct Answer
+          </label>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  return card;
+}
+
+function addQuestion() {
+  if (!QUESTIONS[editorLevel]) QUESTIONS[editorLevel] = [];
+  QUESTIONS[editorLevel].push({ question: "New Question?", answers: ["Option A","Option B","Option C","Option D"], correct: 0 });
+  renderEditorQuestions();
+  // Scroll to bottom
+  const list = document.getElementById('editor-q-list');
+  list.lastElementChild && list.lastElementChild.scrollIntoView({ behavior: 'smooth' });
+}
+
+function deleteQuestion(qi) {
+  if (QUESTIONS[editorLevel].length <= 1) { showToast('⚠️ Need at least 1 question!'); return; }
+  QUESTIONS[editorLevel].splice(qi, 1);
+  renderEditorQuestions();
+}
+
+function collectEditorData() {
+  const cards = document.querySelectorAll('.q-card');
+  const qs = [];
+  cards.forEach((card, ci) => {
+    const question = card.querySelector('.q-question').value.trim();
+    const answerInputs = card.querySelectorAll('.q-answer');
+    const answers = Array.from(answerInputs).map(a => a.value.trim());
+    const correctRadio = card.querySelector(`input[name="correct-${ci}"]:checked`);
+    const correct = correctRadio ? parseInt(correctRadio.value) : 0;
+    qs.push({ question, answers, correct });
+  });
+  if (qs.length > 0) QUESTIONS[editorLevel] = qs;
+}
+
+function exportQuestions() {
+  collectEditorData();
+  const json = JSON.stringify(QUESTIONS, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'questions.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📤 Exported as questions.json');
+}
+
+function importQuestions() {
+  document.getElementById('import-file').click();
+}
+
+function handleImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      // Convert string keys to numbers
+      const converted = {};
+      Object.keys(data).forEach(k => { converted[parseInt(k)] = data[k]; });
+      QUESTIONS = converted;
+      renderEditorQuestions();
+      buildEditorTabs();
+      showToast('📥 Questions imported!');
+    } catch {
+      showToast('❌ Invalid JSON file');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// =====================================================
+// TOAST NOTIFICATION
+// =====================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// =====================================================
+// START
+// =====================================================
+showScreen('start-screen');
+</script>
+</body>
+</html>
